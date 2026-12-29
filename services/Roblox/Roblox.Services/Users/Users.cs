@@ -1337,38 +1337,10 @@ public class UsersService : ServiceBase, IService
         return PurchaseAbuseFailureReason.Ok;
     }
 
-    private async Task BeforePurchase(long userIdBuyer, long assetId)
-    {
-        // the purpose of this function is so i can be a mini version of zlib.
-        const long ownerUserId = 12; // todo: get from appsettings
-        if (userIdBuyer == ownerUserId) return;
-#if RELEASE
-        using var assetService = ServiceProvider.GetOrCreate<AssetsService>(this);
-        var info = await assetService.GetAssetCatalogInfo(assetId);
-        if (info.itemRestrictions.Contains("Limited") || info.itemRestrictions.Contains("LimitedUnique"))
-        {
-            var owned = await GetUserAssets(ownerUserId, assetId);
-            if (!owned.Any())
-            {
-                try
-                {
-                    await PurchaseNormalItem(ownerUserId, assetId, info.priceTickets == null ? CurrencyType.Robux : CurrencyType.Tickets);
-                }
-                catch (Exception e)
-                {
-                    // ignore but log
-                    Writer.Info(LogGroup.ItemPurchase, "attempt to buy for admin failed: {0}", e.Message);
-                }
-            }
-        }
-#endif
-    }
-
     public async Task PurchaseNormalItem(long userIdBuyer, long assetId, CurrencyType expectedCurrency)
     {
         using var log = Writer.CreateWithId(LogGroup.ItemPurchase);
         log.Info($"PurchaseNormalItem start. buyer={userIdBuyer} assetId={assetId}");
-        await BeforePurchase(userIdBuyer, assetId);
 
         var canPurchase = await CanAssetBePurchased(assetId, userIdBuyer, expectedCurrency);
         if (canPurchase != PurchaseAbuseFailureReason.Ok)
@@ -1542,26 +1514,6 @@ public class UsersService : ServiceBase, IService
         });
     }
     
-    private async Task BeforeResalePurchase(long userIdBuyer, long userAssetId)
-    {
-        // the purpose of this function is so i can be a snipe botter without ddosing my own site >:D
-        const long ownerUserId = 12; // todo: get from appsettings
-        if (userIdBuyer == ownerUserId) return;
-        var data = await GetUserAssetById(userAssetId);
-        if (data.userId != ownerUserId && data.price <= 10)
-        {
-            try
-            {
-                await PurchaseResellableItem(ownerUserId, userAssetId);
-            }
-            catch (Exception e)
-            {
-                // ignore but log
-                Writer.Info(LogGroup.ItemPurchase, "attempt to buy for admin failed: {0}", e.Message);
-            }
-        }
-    }
-
     public async Task<long> GetMaximumCopyCount(long assetId)
     {
         var totalResult = await db.QuerySingleOrDefaultAsync<Dto.Total>("SELECT COUNT(*) as total FROM user_asset WHERE asset_id = :assetId", new
