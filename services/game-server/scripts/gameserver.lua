@@ -223,7 +223,6 @@ spawn(function()
 	end
 	pcall(function()
 		adminsList = {}
-		adminsList[12] = true -- 12 is hard coded as admin but doesn't show badge
 		for i,v in ipairs(newList) do
 			adminsList[v] = true
 		end
