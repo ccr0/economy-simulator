@@ -191,8 +191,8 @@ public class AdminApiController : ControllerBase
             throw new StaffException("InternalServerError");
         }
 
-        if (safeUserSession.userId != 12)
-            throw new Exception("InternalServerError");
+        if (!StaffFilter.IsOwner(safeUserSession.userId))
+            throw new StaffException("InternalServerError");
 
         await services.users.AddStaffPermission(userId, permission);
     }
