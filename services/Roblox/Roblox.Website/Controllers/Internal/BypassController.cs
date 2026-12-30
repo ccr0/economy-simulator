@@ -106,11 +106,6 @@ namespace Roblox.Website.Controllers
                 is18OrOver = await services.users.Is18Plus(userSession.userId);
             }
 
-            // TEMPORARY UNTIL AUTH WORKS ON STUDIO! REMEMBER TO REMOVE
-            if (HttpContext.Request.Headers.ContainsKey("RbxTempBypassFor18PlusAssets"))
-            {
-                is18OrOver = true;
-            }
             
             var assetId = id;
             var invalidIdKey = "InvalidAssetIdForConversionV1:" + assetId;
